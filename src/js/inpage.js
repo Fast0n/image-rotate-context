@@ -8,26 +8,20 @@ document.addEventListener("mousedown", e => {
 		targetElement = e.target;
 }, true);
 
-chrome.runtime.onMessage.addListener(function messageListener(r) {
-	if (!targetElement || !r)
+chrome.runtime.onMessage.addListener(r => {
+	if (!targetElement || !r || !targetElement.style)
 		return;
 
-	var alterAngleBy1 = {
-		"0": 0,
-		"90": 90,
-		"180": 180,
-		"270": 270
-	};
+	const step = parseInt(r.dir, 10);
+	if (Number.isNaN(step))
+		return;
 
-	const alterAngleBy = alterAngleBy1[r.dir]
-	const saveChoose = r.dir
-	console.log(alterAngleBy)
-	if (targetElement.style && targetElement.style.transform && targetElement.style.transform.length > 0)
-		targetElement.style.transform = targetElement.style.transform.split(")").map(v => ((v.indexOf("rotate(") === 0) ? ("rotate(" + ((+v.match(/rotate\(([0-9]+)deg\)?/)[1]) + alterAngleBy) + "deg") : v)).join(") ").trim();
-	else
-		targetElement.style.transform = "rotate(" + alterAngleBy + "deg)";
+	// Angolo corrente salvato sull'elemento: "0" azzera, gli altri si sommano
+	const current = parseInt(targetElement.dataset.ircAngle || "0", 10);
+	const angle = step === 0 ? 0 : (current + step) % 360;
+	targetElement.dataset.ircAngle = String(angle);
 
-
-	if (alterAngleBy == 0)
-		targetElement.style.transform = "rotate(" + alterAngleBy + "deg)";
+	// Sostituisce solo rotate(...) lasciando intatte le altre trasformazioni della pagina
+	const others = (targetElement.style.transform || "").replace(/rotate\([^)]*\)/g, "").trim();
+	targetElement.style.transform = (others + " rotate(" + angle + "deg)").trim();
 });
